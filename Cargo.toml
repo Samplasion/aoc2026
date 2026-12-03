@@ -11,5 +11,9 @@ path = "src/lib.rs"
 name = "day01"
 path = "src/bin/day01.rs"
 
+[[bin]]
+name = "day02"
+path = "src/bin/day02.rs"
+
 [dependencies]
 dashmap = "6.2.1"
