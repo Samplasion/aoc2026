@@ -1,0 +1,15 @@
+[package]
+name = "aoc2026"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+name = "aoc2026"
+path = "src/lib.rs"
+
+[[bin]]
+name = "day01"
+path = "src/bin/day01.rs"
+
+[dependencies]
+dashmap = "6.2.1"
