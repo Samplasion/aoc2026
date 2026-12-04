@@ -77,13 +77,15 @@ impl<'a, Parser, State, P1, Res1, P2, Res2> Harness<Parser, State, P1, Res1, P2,
             let (r1, r2) = self._run_inner(input)?;
 
             if r1 != exp1 {
-                eprintln!("Test {} (part 1) failed: expected {}, got {}", tests, exp1, r1);
                 bail!("Test {} (part 1) failed: expected {}, got {}", tests, exp1, r1);
+            } else {
+                println!("Test {} (part 1) passed!", tests);
             }
 
             if r2 != exp2 {
-                eprintln!("Test {} (part 2) failed: expected {}, got {}", tests, exp2, r2);
                 bail!("Test {} (part 2) failed: expected {}, got {}", tests, exp2, r2);
+            } else {
+                println!("Test {} (part 2) passed!", tests);
             }
             println!();
         }

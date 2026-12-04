@@ -42,3 +42,9 @@ impl Add<Vector2> for &Point {
         Point::new(self.x + rhs.x, self.y + rhs.y)
     }
 }
+
+impl From<&Vector2> for Vector2 {
+    fn from(v: &Vector2) -> Self {
+        *v
+    }
+}
