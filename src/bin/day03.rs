@@ -36,7 +36,7 @@ fn main() {
         part2,
     );
 
-    harness.run(include_str!("../inputs/day03.txt").to_string());
+    harness.run(include_str!("../../inputs/day03.txt").to_string());
     // harness.run(include_str!("../tests/day03/1.txt").to_string());
 }
 

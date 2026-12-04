@@ -10,7 +10,7 @@ fn main() {
         part2,
     );
 
-    harness.run(include_str!("../inputs/day02.txt").to_string());
+    harness.run(include_str!("../../inputs/day02.txt").to_string());
 }
 
 #[repr(u8)]
