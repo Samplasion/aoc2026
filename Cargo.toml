@@ -23,6 +23,11 @@ path = "src/bin/day03.rs"
 name = "day04"
 path = "src/bin/day04.rs"
 
+[[bin]]
+name = "day05"
+path = "src/bin/day05.rs"
+
 [dependencies]
 anyhow = "1.0.105"
 dashmap = "6.2.1"
+regex = "1.13.2"
