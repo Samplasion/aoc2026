@@ -1,4 +1,5 @@
 pub mod geometry;
+pub mod graphs;
 
 use dashmap::DashMap;
 use crate::utils::geometry::Point;
