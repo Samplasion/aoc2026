@@ -1,4 +1,5 @@
 use std::collections::{BTreeMap, HashMap, VecDeque};
+use std::ops::Div;
 use aoc2026::Harness;
 
 fn main() -> anyhow::Result<()> {
@@ -55,11 +56,7 @@ fn settle(coords: &mut HashMap<String, Location>, starting_from: &str) {
     };
 
     while let Some(node) = queue.pop_front() {
-        println!("reading {}", node);
         let location = &coords[&node];
-        // println!("queue: {:?}", &queue);
-        // println!("coords: {:?}", &coords);
-        // println!("reading {} at {:?}", node, location);
         match location {
             Location::Position { x, y } => {}
             Location::Offset { dx, dy, anchor } => {
@@ -101,13 +98,36 @@ fn part1(coords: Vec<(String, Location)>) -> String {
 }
 
 
-fn part2(mut coords: Vec<(String, Location)>) -> String {
+fn part2(coords: Vec<(String, Location)>) -> String {
+    // TODO: Eventually move this to utils/math.rs
+    const TARGET: &str = "X";
+
     /// An equation of the form `left_side = right_side`,
     /// where `left_side` is the sum of `Var * coefficient`, and the right
     /// side is a point.
+    #[derive(Debug, Clone)]
     struct Eqn {
         left_side: BTreeMap<String, f64>,
         right_side: (f64, f64)
+    }
+
+    impl Div<f64> for Eqn {
+        type Output = Eqn;
+
+        fn div(self, rhs: f64) -> Self::Output {
+            let mut left_side = self.left_side;
+            left_side.iter_mut().for_each(|(_, k)| *k /= rhs);
+            Eqn {
+                left_side,
+                right_side: (self.right_side.0 / rhs, self.right_side.1 / rhs),
+            }
+        }
+    }
+
+    /// A pivot is a variable solved in terms of either other variables or a constant.
+    struct Pivot {
+        name: String,
+        eqn: Eqn,
     }
 
     fn terms(list: &[(String, f64)]) -> BTreeMap<String, f64> {
@@ -118,34 +138,87 @@ fn part2(mut coords: Vec<(String, Location)>) -> String {
         map
     }
 
-
-    let mut system = vec![];
+    let mut pivots: Vec<Pivot> = vec![];
 
     for (name, line) in coords {
-        match line {
+        let mut equation = match line {
             Location::Position { x, y } => {
-                system.push(Eqn {
+                Eqn {
                     left_side: terms(&[(name, 1f64)]),
                     right_side: (x, y),
-                })
+                }
             }
             Location::Offset { dx, dy, anchor } => {
-                system.push(Eqn {
+                Eqn {
                     left_side: terms(&[(name, 1f64), (anchor, -1f64)]),
                     right_side: (dx as f64, dy as f64),
-                })
+                }
             }
             Location::Between(a, b) => {
                 let map = terms(&[(name, 1f64), (a, -0.5f64), (b, -0.5f64)]);
-                system.push(Eqn {
+                Eqn {
                     left_side: map,
                     right_side: (0f64, 0f64),
-                })
+                }
+            }
+        };
+
+        for p in &pivots {
+            // We find all pivots that are in the equation.
+            // For each pivot, we remove the corresponding term in _this_ equation, and
+            // substitute the formula for the pivot.
+            //
+            // Example:
+            // A = 2B + 3C + 4
+            // X = 3A
+            // Which becomes:
+            // A - 2B - 3C = 4
+            // X - 3A = 0
+            // After running this, the result is
+            // X - 6B - 9C = -12
+
+            // coefficient is the current coefficient (3 of 3A in the example)
+            if let Some(coefficient) = equation.left_side.remove(p.name.as_str()) {
+                // (var, k) is the current term in the equation ((2, B) or (3, C) in the example)
+                for (var, k) in p.eqn.left_side.iter().filter(|(var, _)| **var != p.name) {
+                    // At this point, we substitute p for k*var in the equation.
+                    *equation.left_side.entry(var.clone()).or_insert(0.0) -= coefficient * k;
+                }
+                // As in the example, we subtract the known term from the right side.
+                equation.right_side.0 -= coefficient * p.eqn.right_side.0;
+                equation.right_side.1 -= coefficient * p.eqn.right_side.1;
             }
         }
+
+        // If we don't filter out ~zero terms, the whole thing blows up.
+        equation.left_side.retain(|_, k| k.abs() > 1e-9);
+
+        // Pick one of the terms in this equation that is not the variable we're looking to
+        // solve. In school, we'd pick the easiest-looking variable according to the system
+        // of equations at hand. Here, we have computers (woohoo!) so we can choose any. We
+        // choose the one that has the biggest absolute coefficient.
+        let next_pivot = &equation.left_side
+            .iter()
+            .filter(|(v, _)| **v != TARGET)
+            .max_by(|(_, a), (_, b)| a.abs().total_cmp(&b.abs()))
+            .or_else(|| {
+                let k = equation.left_side.keys().next();
+                k.map(|k| (k, &equation.left_side[k]))
+            });
+        let Some((best_var, best_k)) = next_pivot else { continue };
+        let equation = equation.clone().div(**best_k);
+        if **best_var == TARGET { return format!("{},{}", equation.right_side.0, equation.right_side.1) };
+        pivots.push(Pivot {
+            name: (*best_var).clone(),
+            eqn: equation,
+        })
     }
 
-    "".to_string()
+    for p in &pivots {
+        println!("{} = {:?}", p.name, p.eqn.right_side);
+    }
+
+    panic!("No solution found");
 }
 
 #[derive(Debug, Clone, PartialEq)]
