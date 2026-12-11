@@ -35,7 +35,12 @@ path = "src/bin/day06.rs"
 name = "day07"
 path = "src/bin/day07.rs"
 
+[[bin]]
+name = "day08"
+path = "src/bin/day08.rs"
+
 [dependencies]
 anyhow = "1.0.105"
+circular-buffer = "2.0.1"
 dashmap = "6.2.1"
 regex = "1.13.2"
