@@ -10,7 +10,7 @@ fn main() -> anyhow::Result<()> {
     );
 
     harness.test()?;
-    // harness.run(include_str!("../../inputs/day08.txt").to_string());
+    harness.run(include_str!("../../inputs/day08.txt").to_string());
 
     Ok(())
 }
@@ -45,34 +45,65 @@ fn parser(input: String) -> Input {
     }
 }
 
-fn part1(input: Input) -> String {
-    println!("PG: {:?}", input);
-    let len = input.length;
-    let mut start = input.start;
-    // let mut buf = vec![0 as char; (len + start) as usize];
-    let mut buf = HeapCircularBuffer::with_capacity(input.buffer_size());
-    for c in input.seed.chars() {
-        buf.push_back(c);
-    }
+fn solve(input: Input) -> String {
+    /*
+    appended_index = index - len(seed)
+    window_start = integer_triangular_root(appended_index)
+    block_start = triangular_number(window_start)
+    block_index = appended_index - block_start
 
-    let mut step = 0;
-    loop {
-        step += 1;
-        // That is, if this step would push our starting point into the negatives
-        if buf.len() > (len + start) as usize {
-            break;
+    window_end = window_start + window_start
+    return letter_at(window_end - block_index, seed)
+     */
+
+    fn letter_at(seed: &str, i: usize) -> char {
+        if i < seed.len() {
+            return seed.chars().nth(i).unwrap();
         }
-        let ext = buf.iter().take(step as usize).rev().cloned().collect::<Vec<_>>();
-        buf.extend(ext);
-        buf.pop_front();
-        start -= 1;
 
-        // println!("Step {}: {:?}", step, buf.iter().collect::<String>());
+        let appended_index = i - seed.len() as usize;
+        let window_start = (((8 * appended_index + 1) as f64).sqrt() - 1.0) / 2.0;
+        let window_start = window_start.floor() as u64;
+        let block_start = window_start * (window_start + 1) / 2;
+        let block_index = appended_index as u64 - block_start as u64;
+
+        let window_end = window_start + window_start;
+        letter_at(seed, (window_end - block_index) as usize)
     }
 
-    buf.iter().skip(start as usize).take(len as usize).collect()
+    return (0..input.length).map(|i| i + input.start).map(|i| letter_at(&input.seed, i as usize)).collect::<String>();
+}
+
+fn part1(input: Input) -> String {
+    solve(input)
 }
 
 fn part2(input: Input) -> String {
-    "".to_string()
+    let input = PasswordGenerator {
+        seed: input.seed,
+        start: 100000000000000 + input.start,
+        length: input.length,
+    };
+    
+    solve(input)
 }
+
+/*
+abcde a cb edc caed ebcae cdebca accdebc deaccdeb bedeaccde acbedeaccd ceacbedeacc
+abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccdceacbedeacc
+abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccdceacbedeacc
+
+          ceacbedeacc             (step 11) [REMOVE d] + add indices 2,4
+            acbedeaccd            (step 10) [REMOVE e] + add indices 0,2
+              bedeaccde           (step 9)  [REMOVE b] + add indices 1,4
+                deaccdeb          (step 8)  [REMOVE c] + add indices 3,4
+                  accdebc         (step 7)  [REMOVE a] + add indices 0,2
+                    cdebca        (step 6)  [REMOVE e] + add indices 2,3
+                      ebcae       (step 5)  [REMOVE d] + add indices 4,1
+                        caed      (step 4)  [REMOVE c] + add indices 2,0
+                          edc     (step 3)  [REMOVE b] + add indices 4,3
+                            cb    (step 2)  [REMOVE a] + add indices 2,1
+                              a   (step 1)  "a"
+
+
+ */
